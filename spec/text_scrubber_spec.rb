@@ -75,6 +75,13 @@ RSpec.describe PiiScrubRu::TextScrubber do
       expect(described_class.scrub("у #{decomposed} вопрос")).to eq("у [скрыто] вопрос")
     end
 
+    it "finds a name with a stress mark inside or at its end" do
+      stress = 0x0301.chr(Encoding::UTF_8)
+
+      expect(described_class.scrub("для Марке#{stress}рова")).to eq("для [скрыто]")
+      expect(described_class.scrub("для Маркерова#{stress} срочно")).to eq("для [скрыто] срочно")
+    end
+
     it "finds a Cyrillic name with Latin look-alike letters inside" do
       small = with_latin_look_alikes("Маркерова")
       capital = with_latin_look_alikes("МАРКЕРОВ")
