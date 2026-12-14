@@ -1,0 +1,17 @@
+require_relative "lib/pii_scrub_ru/version"
+
+Gem::Specification.new do |spec|
+  spec.name = "pii_scrub_ru"
+  spec.version = PiiScrubRu::VERSION
+  spec.authors = [ "Konstantin Nechepurenko" ]
+  spec.summary = "Cuts Russian personal names, phones, emails and addresses out of business text."
+  spec.description = "Removes every case form of the names your application knows (with petrovich), " \
+                     "their Latin spellings, emails, URLs, phone numbers and street addresses from free " \
+                     "text, and decides whether a counterparty name proves a legal entity."
+  spec.license = "MIT"
+  spec.required_ruby_version = ">= 3.3"
+  spec.files = Dir["lib/**/*.rb", "LICENSE", "README.md"]
+  spec.require_paths = [ "lib" ]
+
+  spec.add_dependency "petrovich", "~> 1.2"
+end
