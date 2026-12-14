@@ -49,6 +49,21 @@ RSpec.describe PiiScrubRu::TextScrubber do
     end
   end
 
+  describe "a configured common word" do
+    before do
+      PiiScrubRu.configuration.common_words = %w[ГОГОЛЕМ]
+      PiiScrubRu::ProcessCache.reset!
+    end
+
+    it "keeps the listed form of a name and cuts its other forms" do
+      expect(described_class.scrub("с Гоголем и Гоголю")).to eq("с Гоголем и [скрыто]")
+    end
+
+    it "keeps the Latin spelling of the listed form and cuts the other Latin forms" do
+      expect(described_class.scrub("Gogolem and Gogolyu")).to eq("Gogolem and [скрыто]")
+    end
+  end
+
   it "keeps nil and the empty string" do
     expect(described_class.scrub(nil)).to be_nil
     expect(described_class.scrub("")).to eq("")

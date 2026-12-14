@@ -42,6 +42,11 @@ rather than pass every name. Inside `name_source`, call `CompanyNameRule.shown?`
 `first_names:` it receives; without it the rule would read the dictionary being built, and
 raises `PiiScrubRu::RecursiveBuild`.
 
+`config.common_words` lists ordinary words that never count as names (empty by default). A
+case form of a known name that equals a listed word, in any letter case and in Latin spelling,
+is not cut; the other forms of that name still are. The cost: a real name equal to a listed
+word passes, so list only words you have checked are not names your data holds.
+
 The dictionary is built once per process and rebuilt after `config.cache_ttl` seconds (600 by
 default). A rebuild runs in one thread; the other threads keep the old dictionary meanwhile.
 To pick up new names at once, call `PiiScrubRu::ProcessCache.reset!`. `PiiScrubRu.reset!`

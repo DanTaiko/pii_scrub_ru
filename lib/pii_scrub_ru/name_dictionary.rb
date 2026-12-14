@@ -27,7 +27,8 @@ module PiiScrubRu
     def self.build
       Thread.current[BUILDING] = true
       first_names = first_name_set(PiiScrubRu.configuration.first_name_source.call)
-      new(entries: PiiScrubRu.configuration.name_source.call(first_names), first_names: first_names)
+      new(entries: PiiScrubRu.configuration.name_source.call(first_names), first_names: first_names,
+          common_words: PiiScrubRu.configuration.common_words)
     ensure
       Thread.current[BUILDING] = nil
     end
@@ -44,7 +45,11 @@ module PiiScrubRu
 
     attr_reader :first_names
 
-    def initialize(entries:, first_names:)
+    # common_words: ordinary words that are never names, even when a name's case form equals
+    # one of them; the cost is that a real name equal to a listed word is not cut.
+    def initialize(entries:, first_names:, common_words: [])
+      @common_forms = common_words.map { |word| Normalize.call(word) }.reject(&:empty?).to_set.freeze
+      @common_skeletons = @common_forms.map { |form| skeleton_of(form) }.to_set.freeze
       @forms = Set.new
       @skeletons = Set.new
       entries.each { |entry| add(entry) }
@@ -55,9 +60,12 @@ module PiiScrubRu
 
     def name_word?(word)
       normalized = Normalize.call(word)
-      return @skeletons.include?(Transliteration.skeleton(normalized)) if Transliteration.latin?(normalized)
+      if Transliteration.latin?(normalized)
+        skeleton = Transliteration.skeleton(normalized)
+        return @skeletons.include?(skeleton) && !@common_skeletons.include?(skeleton)
+      end
 
-      @forms.include?(normalized)
+      @forms.include?(normalized) && !@common_forms.include?(normalized)
     end
 
     def size = @forms.size
@@ -70,11 +78,18 @@ module PiiScrubRu
         next if normalized.length < entry.min_length
 
         CaseForms.of(normalized, entry.kind).each do |form|
+          next if @common_forms.include?(form)
+
           @forms << form
           # A Latin skeleton of two letters («an», «li») is an English word too often.
-          @skeletons << Transliteration.skeleton(Transliteration.latin(form)) if form.length >= LATIN_MIN_LENGTH
+          @skeletons << skeleton_of(form) if form.length >= LATIN_MIN_LENGTH
         end
       end
+    end
+
+    # A listed word may itself be written in Latin letters; it is not spelled again.
+    def skeleton_of(form)
+      Transliteration.skeleton(Transliteration.latin?(form) ? form : Transliteration.latin(form))
     end
   end
 end
