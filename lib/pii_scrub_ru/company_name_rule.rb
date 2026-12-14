@@ -31,10 +31,17 @@ module PiiScrubRu
         PiiScrubRu.configuration.sole_trader_phrases.any? { |phrase| text.include?(phrase) }
     end
 
-    # The name without its sole-trader marks, for a host that adds a hidden company's name
-    # words to the name dictionary.
+    # The name without its sole-trader and legal-form words, for a host that adds a hidden
+    # company's name words to the name dictionary: a legal form left in would cut that form out
+    # of every text. The name is split at spaces, not into words, so an initial keeps its dot
+    # and the rest still has the shape of a full name.
     def without_marks(name)
-      Words.split(name).reject { |word| sole_trader_words.include?(Normalize.call(word)) }.join(" ")
+      name.to_s.split.reject { |token| mark_token?(token) }.join(" ")
+    end
+
+    def mark_token?(token)
+      words = Words.split(token).map { |word| Normalize.call(word) }
+      words.any? && words.all? { |word| sole_trader_words.include?(word) || legal_forms.include?(word) }
     end
 
     def initials?(text)

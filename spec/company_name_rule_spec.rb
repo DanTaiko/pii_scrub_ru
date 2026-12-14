@@ -45,4 +45,9 @@ RSpec.describe PiiScrubRu::CompanyNameRule do
   it "drops the sole-trader marks from a name" do
     expect(described_class.without_marks("ИП Приватов Олег")).to eq("Приватов Олег")
   end
+
+  it "drops the legal-form words from a name, so they never enter the dictionary" do
+    expect(described_class.without_marks("ООО Квазимодов Евлампий")).to eq("Квазимодов Евлампий")
+    expect(described_class.without_marks("Квазимодов Е.К. LLC")).to eq("Квазимодов Е.К.")
+  end
 end
