@@ -10,7 +10,8 @@ Gem::Specification.new do |spec|
                      "text, and decides whether a counterparty name proves a legal entity."
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.3"
-  spec.files = Dir["lib/**/*.rb", "LICENSE", "README.md"]
+  # Read from the gem folder, so the list is the same whatever folder loads this gemspec.
+  spec.files = Dir.chdir(__dir__) { Dir["lib/**/*.rb", "LICENSE", "README.md"] }
   spec.require_paths = [ "lib" ]
 
   spec.add_dependency "petrovich", "~> 1.2"

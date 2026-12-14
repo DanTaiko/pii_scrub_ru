@@ -12,11 +12,24 @@ module PiiScrubRu
 
     LATIN_MIN_LENGTH = 3
 
-    def self.current = ProcessCache.fetch(:pii_scrub_ru_name_dictionary) { build }
+    BUILDING = :pii_scrub_ru_building_name_dictionary
+
+    # A name source that reads the dictionary it is building would recurse until the stack runs
+    # out, so this thread's build is marked and such a read raises at once.
+    def self.current
+      if Thread.current[BUILDING]
+        raise RecursiveBuild, "a name source read the name dictionary; pass first_names: to CompanyNameRule.shown?"
+      end
+
+      ProcessCache.fetch(:pii_scrub_ru_name_dictionary) { build }
+    end
 
     def self.build
+      Thread.current[BUILDING] = true
       first_names = first_name_set(PiiScrubRu.configuration.first_name_source.call)
       new(entries: PiiScrubRu.configuration.name_source.call(first_names), first_names: first_names)
+    ensure
+      Thread.current[BUILDING] = nil
     end
 
     # The normalized first names of three letters or more, with the Latin skeleton of each, so

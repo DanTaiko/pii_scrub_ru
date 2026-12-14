@@ -3,6 +3,7 @@ require "monitor"
 require "petrovich"
 
 require_relative "pii_scrub_ru/version"
+require_relative "pii_scrub_ru/errors"
 require_relative "pii_scrub_ru/configuration"
 require_relative "pii_scrub_ru/process_cache"
 require_relative "pii_scrub_ru/normalize"
@@ -28,7 +29,9 @@ module PiiScrubRu
 
     def scrub(text) = TextScrubber.scrub(text)
 
-    # For tests and for a host that changed the configuration.
+    # Drops the configuration as well as the cache, so the next scrub raises NotConfigured until
+    # `configure` runs again. For tests. A host that only wants fresh names calls
+    # `ProcessCache.reset!`.
     def reset!
       @configuration = nil
       ProcessCache.reset!

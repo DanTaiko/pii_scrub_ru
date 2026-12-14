@@ -1,7 +1,7 @@
 require "spec_helper"
 
 RSpec.describe PiiScrubRu::CompanyNameRule do
-  let(:first_names) { PiiScrubRu::NameDictionary.first_name_set(%w[Иван Мария]) }
+  let(:first_names) { PiiScrubRu::NameDictionary.first_name_set(%w[Иван Мария Алексей Федор]) }
 
   def shown?(name, private_person: false)
     described_class.shown?(name: name, private_person: private_person, first_names: first_names)
@@ -23,6 +23,8 @@ RSpec.describe PiiScrubRu::CompanyNameRule do
     "Петров Иван Сергеевич (ООО Альфа)" => false,
     "Ivan Petrov LLC" => false,
     "Petrov Ivan OOO" => false,
+    "Alexey Petrov LLC" => false,
+    "Fyodor Sidorov LLC" => false,
     "Петров И.И. ООО" => false,
     "Петров И. ООО" => false,
     "Петров ИИ ООО" => false,

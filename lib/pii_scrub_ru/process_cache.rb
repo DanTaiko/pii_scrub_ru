@@ -4,35 +4,48 @@ module PiiScrubRu
   # that found the value old, while the other threads keep the old value, so a slow rebuild
   # never stops the requests. A Monitor, not a Mutex, because one cached computation may read
   # another inside its own block.
+  #
+  # Every `reset!` starts a new generation: a rebuild that began before the reset finishes
+  # without storing, so a value built from the old configuration never replaces a newer one.
   module ProcessCache
     @monitor = Monitor.new
     @entries = {}
+    @generation = 0
 
     class << self
       def fetch(key, ttl: PiiScrubRu.configuration.cache_ttl, &block)
-        stale = @monitor.synchronize do
+        stale, generation = @monitor.synchronize do
           entry = @entries[key]
           return store(key, block.call) if entry.nil?
           return entry[:value] if fresh?(entry, ttl) || entry[:rebuilding]
 
           entry[:rebuilding] = true
-          entry
+          [ entry, @generation ]
         end
-        rebuild(key, stale, &block)
+        rebuild(key, stale, generation, &block)
       end
 
       def reset!
-        @monitor.synchronize { @entries.clear }
+        @monitor.synchronize do
+          @entries.clear
+          @generation += 1
+        end
       end
 
       private
 
-      def rebuild(key, stale)
+      # The flag is cleared in `ensure`, not in `rescue`, because a killed thread or a timeout
+      # raises no StandardError; a flag left set would serve the old value for good.
+      def rebuild(key, stale, generation)
+        stored = false
         value = yield
-        @monitor.synchronize { store(key, value) }
-      rescue StandardError
-        @monitor.synchronize { stale[:rebuilding] = false }
-        raise
+        @monitor.synchronize do
+          store(key, value) if generation == @generation
+          stored = true
+        end
+        value
+      ensure
+        @monitor.synchronize { stale[:rebuilding] = false } unless stored
       end
 
       def store(key, value)

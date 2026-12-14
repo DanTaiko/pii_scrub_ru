@@ -17,9 +17,11 @@ module PiiScrubRu
     attr_accessor :first_name_source, :name_source, :hidden_mask, :cache_ttl,
                   :legal_forms, :sole_trader_words, :sole_trader_phrases
 
+    # The default sources raise, because a gem that silently knows no names would pass every
+    # name through.
     def initialize
-      @first_name_source = -> { [] }
-      @name_source = ->(_first_names) { [] }
+      @first_name_source = -> { raise NotConfigured, "set PiiScrubRu.configuration.first_name_source" }
+      @name_source = ->(_first_names) { raise NotConfigured, "set PiiScrubRu.configuration.name_source" }
       @hidden_mask = -> { "[hidden]" }
       @cache_ttl = 600
       @legal_forms = DEFAULT_LEGAL_FORMS

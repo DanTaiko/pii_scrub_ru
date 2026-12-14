@@ -37,14 +37,30 @@ PiiScrubRu::CompanyNameRule.shown?(name: "ООО «Ромашка»", private_pe
 PiiScrubRu::CompanyNameRule.shown?(name: "ИП Маркеров", private_person: false)   # => false
 ```
 
+Both name sources must be set: until they are, a scrub raises `PiiScrubRu::NotConfigured`
+rather than pass every name. Inside `name_source`, call `CompanyNameRule.shown?` with the
+`first_names:` it receives; without it the rule would read the dictionary being built, and
+raises `PiiScrubRu::RecursiveBuild`.
+
 The dictionary is built once per process and rebuilt after `config.cache_ttl` seconds (600 by
 default). A rebuild runs in one thread; the other threads keep the old dictionary meanwhile.
+To pick up new names at once, call `PiiScrubRu::ProcessCache.reset!`. `PiiScrubRu.reset!`
+also drops the configuration and is meant for tests.
 
 ## Limits
 
 - A name the application does not hold passes.
 - Ten unbroken digits are cut as a phone number, even when they are a tax number.
 - A Latin word whose skeleton equals a known name is cut, even when it is an English word.
+- An oblique form that drops a vowel of the base form passes when petrovich does not give it
+  either: «Орла» of «Орел», «Любви» of «Любовь».
+- A phone number with spaces around its dashes (`123 - 45 - 67`) passes. A foreign number
+  passes (`+44 20 7946 0958`) or is cut only in part (`+375 29 123 45 67` keeps `+375 29`).
+- A company name that holds a phone number written with spaces or dashes
+  (`ООО Ромашка 8 916 123 45 67`, `ООО Ромашка тел 123-45-67`) can be shown: only five digits
+  in a row mark a contact.
+- A capitalized name after a street word is cut as an address, so «Дом Книги открыт» loses
+  everything after «Дом».
 
 ## License
 

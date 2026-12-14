@@ -49,6 +49,51 @@ RSpec.describe "PiiScrubRu parts" do
       release << true
       expect(rebuilder.value).to eq(:new)
     end
+
+    it "rebuilds again after a rebuilding thread was killed" do
+      described_class.fetch(:slow) { :old }
+      started = Queue.new
+      rebuilder = Thread.new do
+        described_class.fetch(:slow, ttl: 0) do
+          started << true
+          sleep
+        end
+      end
+      started.pop
+      rebuilder.kill
+      rebuilder.join
+
+      expect(described_class.fetch(:slow, ttl: 0) { :new }).to eq(:new)
+    end
+
+    it "does not store a rebuild that began before reset!" do
+      described_class.fetch(:slow) { :old }
+      started = Queue.new
+      release = Queue.new
+      rebuilder = Thread.new do
+        described_class.fetch(:slow, ttl: 0) do
+          started << true
+          release.pop
+          :rebuilt_from_old_configuration
+        end
+      end
+      started.pop
+      described_class.reset!
+      described_class.fetch(:slow) { :fresh }
+      release << true
+      rebuilder.join
+
+      expect(described_class.fetch(:slow, ttl: 600) { :other }).to eq(:fresh)
+    end
+  end
+
+  describe "the gemspec" do
+    it "lists its files whatever folder it is loaded from" do
+      path = File.expand_path("../pii_scrub_ru.gemspec", __dir__)
+      gemspec = Dir.chdir("/") { Gem::Specification.load(path) }
+
+      expect(gemspec.files).to include("lib/pii_scrub_ru.rb", "LICENSE", "README.md")
+    end
   end
 
   describe PiiScrubRu::Normalize do
@@ -83,6 +128,21 @@ RSpec.describe "PiiScrubRu parts" do
 
       expect(skeletons.uniq).to eq([ described_class.skeleton(described_class.latin("юлия")) ])
     end
+
+    {
+      "алексей" => %w[alexey alexei aleksey aleksei],
+      "алексеев" => %w[alexeev alekseyev alekseev alexeyev],
+      "достоевский" => %w[dostoyevsky dostoevsky dostoevskiy dostojewski],
+      "федор" => %w[fyodor fiodor fedor],
+      "петр" => %w[pyotr petr],
+      "орел" => %w[oryol orjol orel]
+    }.each do |cyrillic, spellings|
+      it "gives #{spellings.join(", ")} the skeleton of #{cyrillic}" do
+        expected = described_class.skeleton(described_class.latin(cyrillic))
+
+        expect(spellings.map { |word| described_class.skeleton(word) }.uniq).to eq([ expected ])
+      end
+    end
   end
 
   describe PiiScrubRu::CaseForms do
@@ -98,6 +158,24 @@ RSpec.describe "PiiScrubRu parts" do
   end
 
   describe PiiScrubRu::NameDictionary do
+    it "refuses to build before the host sets the name sources" do
+      PiiScrubRu.reset!
+
+      expect { PiiScrubRu.scrub("Маркеров") }.to raise_error(PiiScrubRu::NotConfigured)
+    end
+
+    it "refuses a name source that reads the dictionary it is building" do
+      PiiScrubRu.configure do |config|
+        config.first_name_source = -> { %w[Олег] }
+        config.name_source = lambda do |_first_names|
+          PiiScrubRu::CompanyNameRule.shown?(name: "ООО Ромашка", private_person: false)
+          []
+        end
+      end
+
+      expect { PiiScrubRu.scrub("Маркеров") }.to raise_error(PiiScrubRu::RecursiveBuild)
+    end
+
     it "takes a two-letter surname and leaves out a two-letter first name" do
       dictionary = described_class.new(
         entries: [ PiiScrubRu::NameEntry.surname("Ли"), PiiScrubRu::NameEntry.first("Ян") ], first_names: Set.new

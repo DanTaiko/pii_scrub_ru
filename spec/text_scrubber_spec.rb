@@ -20,6 +20,11 @@ RSpec.describe PiiScrubRu::TextScrubber do
     "pasport_markerov.pdf" => "pasport_%<h>s.pdf",
     "letter to Markerovu" => "letter to %<h>s",
     "for Julia and Yuliya" => "for Julia and Yuliya",
+    "from Alexey and Alexei" => "from %<h>s and %<h>s",
+    "Alexeev, Alekseyev" => "%<h>s, %<h>s",
+    "Dostoyevsky" => "%<h>s",
+    "Fyodor, Fiodor, Pyotr, Oryol" => "%<h>s, %<h>s, %<h>s, %<h>s",
+    "send the report to Peter" => "send the report to Peter",
     "ДостоевскийАН" => "%<h>sАН",
     "звонить +7 (916) 123-45-67 или 8-916-123-45-67" => "звонить %<h>s или %<h>s",
     "местный 123-45-67" => "местный %<h>s",
@@ -33,7 +38,11 @@ RSpec.describe PiiScrubRu::TextScrubber do
     "и т.д. по плану" => "и т.д. по плану",
     "прием в среду" => "прием в среду",
     "Склад принял" => "Склад принял",
-    "лизинг и аренда" => "лизинг и аренда"
+    "лизинг и аренда" => "лизинг и аренда",
+    "улица Ленина 5" => "%<h>s",
+    "площадь склада выросла" => "площадь склада выросла",
+    "дом моды закрыт" => "дом моды закрыт",
+    "Дом Книги открыт" => "%<h>s"
   }.each do |text, expected|
     it "turns #{text.inspect} into #{expected.inspect}" do
       expect(described_class.scrub(text)).to eq(format(expected, h: "[скрыто]"))
@@ -43,6 +52,43 @@ RSpec.describe PiiScrubRu::TextScrubber do
   it "keeps nil and the empty string" do
     expect(described_class.scrub(nil)).to be_nil
     expect(described_class.scrub("")).to eq("")
+  end
+
+  describe "a name with hidden or look-alike characters" do
+    let(:soft_hyphen) { 0x00AD.chr(Encoding::UTF_8) }
+    let(:zero_width_space) { 0x200B.chr(Encoding::UTF_8) }
+
+    # «Маркерова» with its Cyrillic а and о (or А and О) swapped for the Latin letters.
+    def with_latin_look_alikes(word)
+      cyrillic = [ 0x0430, 0x043E, 0x0410, 0x041E ].map { |code| code.chr(Encoding::UTF_8) }.join
+      word.tr(cyrillic, "aoAO")
+    end
+
+    it "finds a name with a soft hyphen or a zero width space inside" do
+      expect(described_class.scrub("Позвонить Мар#{soft_hyphen}керову завтра")).to eq("Позвонить [скрыто] завтра")
+      expect(described_class.scrub("для Марк#{zero_width_space}ерова")).to eq("для [скрыто]")
+    end
+
+    it "finds a name whose short i is typed as i and a combining breve" do
+      decomposed = "Достоевски#{0x0438.chr(Encoding::UTF_8)}#{0x0306.chr(Encoding::UTF_8)}"
+
+      expect(described_class.scrub("у #{decomposed} вопрос")).to eq("у [скрыто] вопрос")
+    end
+
+    it "finds a Cyrillic name with Latin look-alike letters inside" do
+      small = with_latin_look_alikes("Маркерова")
+      capital = with_latin_look_alikes("МАРКЕРОВ")
+
+      expect(small).to match(/\p{Latin}/)
+      expect(capital).to match(/\p{Latin}/)
+      expect(described_class.scrub("для #{small} и #{capital}")).to eq("для [скрыто] и [скрыто]")
+    end
+
+    it "keeps the text outside a cut name as it was" do
+      text = "скла#{soft_hyphen}д и Мар#{soft_hyphen}керову"
+
+      expect(described_class.scrub(text)).to eq("скла#{soft_hyphen}д и [скрыто]")
+    end
   end
 
   it "finds a name typed with the small yo" do

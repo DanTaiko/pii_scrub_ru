@@ -12,11 +12,15 @@ module PiiScrubRu
       "ь" => "", "э" => "e", "ю" => "yu", "я" => "ya"
     }.freeze
 
-    # Consonant clusters first, then y and j read as i, then doubled letters as one, so
-    # yuliya, iuliia, julia and yulia all become "iulia".
+    # Consonant clusters first (x read as ks), then y and j read as i, then "io" read as e
+    # (the yo is written e on the Cyrillic side), then an i before e or o dropped, then
+    # doubled letters as one. So yuliya, iuliia, julia and yulia all become "iulia"; alexey
+    # and aleksei become "aleksei"; alekseyev and alexeev become "aleksev"; pyotr and fiodor
+    # become "petr" and "fedor", as the Cyrillic forms do.
     SKELETON = [
-      [ /shch|sch/, "s" ], [ /kh/, "h" ], [ /ts|tz/, "c" ], [ /zh/, "z" ], [ /ch/, "c" ],
-      [ /sh/, "s" ], [ /[yj]/, "i" ], [ /w/, "v" ], [ /(.)\1+/, '\1' ]
+      [ /shch|sch/, "s" ], [ /kh/, "h" ], [ /x/, "ks" ], [ /ts|tz/, "c" ], [ /zh/, "z" ],
+      [ /ch/, "c" ], [ /sh/, "s" ], [ /[yj]/, "i" ], [ /io/, "e" ], [ /i(?=[eo])/, "" ],
+      [ /w/, "v" ], [ /(.)\1+/, '\1' ]
     ].freeze
 
     module_function
