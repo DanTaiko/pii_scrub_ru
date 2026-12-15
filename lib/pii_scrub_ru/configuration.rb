@@ -15,8 +15,12 @@ module PiiScrubRu
     # hidden_mask: -> { String }, the text that replaces a cut part.
     # cache_ttl: seconds before the dictionary is rebuilt.
     # common_words: Enumerable of String, ordinary words that never count as names.
+    # cut_names: true cuts every known name from a text; false cuts only the patterns (emails,
+    #   URLs, phones, addresses) and builds no dictionary for a text. CompanyNameRule still
+    #   reads the dictionary either way.
     attr_accessor :first_name_source, :name_source, :hidden_mask, :cache_ttl,
-                  :legal_forms, :sole_trader_words, :sole_trader_phrases, :common_words
+                  :legal_forms, :sole_trader_words, :sole_trader_phrases, :common_words,
+                  :cut_names
 
     # The default sources raise, because a gem that silently knows no names would pass every
     # name through.
@@ -26,6 +30,7 @@ module PiiScrubRu
       @hidden_mask = -> { "[hidden]" }
       @cache_ttl = 600
       @common_words = []
+      @cut_names = true
       @legal_forms = DEFAULT_LEGAL_FORMS
       @sole_trader_words = DEFAULT_SOLE_TRADER_WORDS
       @sole_trader_phrases = DEFAULT_SOLE_TRADER_PHRASES

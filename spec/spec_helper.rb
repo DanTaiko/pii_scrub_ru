@@ -17,6 +17,7 @@ module PiiScrubRuSpecWorld
   ].freeze
 
   def self.configure!
+    PiiScrubRu.reset!
     PiiScrubRu.configure do |config|
       config.hidden_mask = -> { "[скрыто]" }
       config.first_name_source = -> { PEOPLE.map { |person| person[1] } + %w[Савва] }

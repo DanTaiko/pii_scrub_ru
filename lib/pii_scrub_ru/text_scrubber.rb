@@ -1,7 +1,7 @@
 module PiiScrubRu
-  # Cuts what points at a person from a text: emails, URLs, phone numbers, street addresses and
-  # every known name. A name the host does not hold passes; so does a phone number written in a
-  # grouping the patterns do not know.
+  # Cuts what points at a person from a text: emails, URLs, phone numbers, street addresses and,
+  # while `cut_names` is on, every known name. A name the host does not hold passes; so does a
+  # phone number written in a grouping the patterns do not know.
   module TextScrubber
     EMAIL = /[\p{L}\p{N}._%+\-]+@[\p{L}\p{N}.\-]+\.\p{L}{2,}/
     URL = %r{(?:https?://|www\.)\S+}i
@@ -35,6 +35,8 @@ module PiiScrubRu
 
       mask = PiiScrubRu.configuration.mask
       cut = PATTERNS.reduce(text.to_s) { |result, pattern| result.gsub(pattern, mask) }
+      return cut unless PiiScrubRu.configuration.cut_names
+
       dictionary = NameDictionary.current
       cut.gsub(Words::WORD) { |word| dictionary.name_word?(word) ? mask : word }
     end

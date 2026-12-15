@@ -47,6 +47,10 @@ case form of a known name that equals a listed word, in any letter case and in L
 is not cut; the other forms of that name still are. The cost: a real name equal to a listed
 word passes, so list only words you have checked are not names your data holds.
 
+`config.cut_names` (true by default) turns the name cut on. Set it to false to cut only
+emails, URLs, phone numbers and addresses from a text: the scrub then builds and reads no name
+dictionary. `CompanyNameRule` is not affected and still reads the dictionary's first names.
+
 The dictionary is built once per process and rebuilt after `config.cache_ttl` seconds (600 by
 default). A rebuild runs in one thread; the other threads keep the old dictionary meanwhile.
 To pick up new names at once, call `PiiScrubRu::ProcessCache.reset!`. `PiiScrubRu.reset!`

@@ -64,6 +64,28 @@ RSpec.describe PiiScrubRu::TextScrubber do
     end
   end
 
+  describe "with cut_names off" do
+    before { PiiScrubRu.configuration.cut_names = false }
+
+    it "keeps every name and still cuts the patterns" do
+      text = "Позвонить Маркерову, тел. 8-916-123-45-67, почта ivan@example.ru, ул. Ленина 5"
+
+      expect(described_class.scrub(text)).to eq("Позвонить Маркерову, тел. [скрыто], почта [скрыто], [скрыто]")
+    end
+
+    it "builds no name dictionary" do
+      PiiScrubRu.configuration.name_source = ->(_first_names) { raise "the dictionary was built" }
+      PiiScrubRu::ProcessCache.reset!
+
+      expect(described_class.scrub("для Достоевского и Гоголю")).to eq("для Достоевского и Гоголю")
+    end
+  end
+
+  it "cuts names by default" do
+    expect(PiiScrubRu::Configuration.new.cut_names).to be(true)
+    expect(described_class.scrub("для Достоевского")).to eq("для [скрыто]")
+  end
+
   it "keeps nil and the empty string" do
     expect(described_class.scrub(nil)).to be_nil
     expect(described_class.scrub("")).to eq("")
