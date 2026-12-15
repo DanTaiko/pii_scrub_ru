@@ -196,6 +196,16 @@ RSpec.describe "PiiScrubRu parts" do
         .to be(true)
     end
 
+    it "adds no case form of a common word, even when it enters as a surname" do
+      dictionary = described_class.new(
+        entries: [ PiiScrubRu::NameEntry.surname("Продукт"), PiiScrubRu::NameEntry.surname("Петров") ],
+        first_names: Set.new, common_words: %w[продукт]
+      )
+
+      expect(dictionary.name_word?("Продукты")).to be(false)
+      expect(dictionary.name_word?("Петрову")).to be(true)
+    end
+
     it "reads a full name in any letter case or with initials" do
       expect(described_class.full_name_shape?("ИВАНОВ ИВАН ИВАНОВИЧ")).to be(true)
       expect(described_class.full_name_shape?("Иванов И.И.")).to be(true)

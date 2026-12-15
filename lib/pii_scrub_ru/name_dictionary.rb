@@ -50,7 +50,8 @@ module PiiScrubRu
     attr_reader :first_names
 
     # common_words: ordinary words that are never names, even when a name's case form equals
-    # one of them; the cost is that a real name equal to a listed word is not cut.
+    # one of them; the cost is that a real name equal to a listed word is not cut. A listed word
+    # adds none of its case forms either, so «продукт» does not cut «продукты».
     def initialize(entries:, first_names:, common_words: [])
       @common_forms = common_words.map { |word| Normalize.call(word) }.reject(&:empty?).to_set.freeze
       @common_skeletons = @common_forms.map { |form| skeleton_of(form) }.to_set.freeze
@@ -79,7 +80,7 @@ module PiiScrubRu
     def add(entry)
       Words.split(entry.text).each do |word|
         normalized = Normalize.call(word)
-        next if normalized.length < entry.min_length
+        next if normalized.length < entry.min_length || @common_forms.include?(normalized)
 
         CaseForms.of(normalized, entry.kind).each do |form|
           next if @common_forms.include?(form)
