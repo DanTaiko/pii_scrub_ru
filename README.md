@@ -44,8 +44,10 @@ raises `PiiScrubRu::RecursiveBuild`.
 
 `config.common_words` lists ordinary words that never count as names (empty by default). A
 case form of a known name that equals a listed word, in any letter case and in Latin spelling,
-is not cut; the other forms of that name still are. The cost: a real name equal to a listed
-word passes, so list only words you have checked are not names your data holds.
+is not cut; the other forms of that name still are. A listed word that itself enters as a name
+adds none of its case forms. A listed word or a legal form never enters the first-name set, so
+it never hides a company. The cost: a real name equal to a listed word passes, so list only
+words you have checked are not names your data holds.
 
 `config.cut_names` (true by default) turns the name cut on. Set it to false to cut only
 emails, URLs, phone numbers and addresses from a text: the scrub then builds and reads no name
