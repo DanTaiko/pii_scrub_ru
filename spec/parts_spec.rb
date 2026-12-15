@@ -185,6 +185,17 @@ RSpec.describe "PiiScrubRu parts" do
       expect(dictionary.name_word?("Ян")).to be(false)
     end
 
+    it "never takes a legal form or a common word as a first name" do
+      PiiScrubRu.configure { |config| config.common_words = %w[отдел] }
+
+      first_names = described_class.first_name_set([ "ООО Ромашка", "Отдел", "Иван" ])
+
+      expect(first_names).to include("иван", "ромашка")
+      expect(first_names).not_to include("ооо", "отдел")
+      expect(PiiScrubRu::CompanyNameRule.shown?(name: "ООО «Ромашка»", private_person: false, first_names: first_names))
+        .to be(true)
+    end
+
     it "reads a full name in any letter case or with initials" do
       expect(described_class.full_name_shape?("ИВАНОВ ИВАН ИВАНОВИЧ")).to be(true)
       expect(described_class.full_name_shape?("Иванов И.И.")).to be(true)

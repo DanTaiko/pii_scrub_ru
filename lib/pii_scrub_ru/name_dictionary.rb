@@ -34,10 +34,14 @@ module PiiScrubRu
     end
 
     # The normalized first names of three letters or more, with the Latin skeleton of each, so
-    # a company rule can find «Ivan» as well as «Иван».
+    # a company rule can find «Ivan» as well as «Иван». A legal form or a common word is never a
+    # first name: a first-name field that holds «ООО Ромашка» would otherwise make «ООО» a first
+    # name, and the company rule would hide every company named with it.
     def self.first_name_set(names)
+      config = PiiScrubRu.configuration
+      never = (config.legal_forms.to_a + config.common_words.to_a).map { |word| Normalize.call(word) }.to_set
       words = names.flat_map { |name| Words.split(name) }.map { |word| Normalize.call(word) }
-                   .select { |word| word.length >= NameEntry::MIN_LENGTH.fetch(:first) }
+                   .select { |word| word.length >= NameEntry::MIN_LENGTH.fetch(:first) && !never.include?(word) }
       (words + words.map { |word| Transliteration.skeleton(Transliteration.latin(word)) }).to_set.freeze
     end
 
