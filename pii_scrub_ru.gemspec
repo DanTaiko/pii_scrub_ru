@@ -9,9 +9,15 @@ Gem::Specification.new do |spec|
                      "their Latin spellings, emails, URLs, phone numbers and street addresses from free " \
                      "text, and decides whether a counterparty name proves a legal entity."
   spec.license = "MIT"
+  spec.homepage = "https://github.com/DanTaiko/pii_scrub_ru"
+  spec.metadata = {
+    "source_code_uri" => spec.homepage,
+    "changelog_uri" => "#{spec.homepage}/blob/main/CHANGELOG.md",
+    "rubygems_mfa_required" => "true"
+  }
   spec.required_ruby_version = ">= 3.3"
   # Read from the gem folder, so the list is the same whatever folder loads this gemspec.
-  spec.files = Dir.chdir(__dir__) { Dir["lib/**/*.rb", "LICENSE", "README.md"] }
+  spec.files = Dir.chdir(__dir__) { Dir["lib/**/*.rb", "CHANGELOG.md", "LICENSE", "README.md"] }
   spec.require_paths = [ "lib" ]
 
   spec.add_dependency "petrovich", "~> 1.2"

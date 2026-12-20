@@ -15,6 +15,14 @@ shown, or may belong to a person (`ИП Петров`, `Petrov Ivan LLC`) and mu
 
 The gem reads no database. You give it the names you know.
 
+## Installation
+
+```bash
+bundle add pii_scrub_ru
+```
+
+Ruby 3.3 or later.
+
 ## Usage
 
 ```ruby
